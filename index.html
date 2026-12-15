@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cotizador de exportación · Distribuidora Grau</title>
+<style>
+  :root {
+    --verde: #2F5D3A;
+    --verde-claro: #E8F0EA;
+    --ambar: #F2A007;
+    --texto: #1f2a22;
+    --gris: #6b756e;
+    --borde: #d9e0db;
+    --error: #b3261e;
+    --fondo: #f4f6f4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--fondo);
+    color: var(--texto);
+    line-height: 1.4;
+  }
+  header {
+    background: var(--verde);
+    color: #fff;
+    padding: 18px 16px;
+    border-bottom: 4px solid var(--ambar);
+  }
+  header h1 { margin: 0; font-size: 1.2rem; }
+  header p { margin: 4px 0 0; font-size: .85rem; opacity: .9; }
+  main { max-width: 520px; margin: 0 auto; padding: 14px; }
+  .card {
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+    color: var(--verde);
+  }
+  label { display: block; font-weight: 600; font-size: .9rem; margin: 12px 0 6px; }
+  label:first-of-type { margin-top: 0; }
+  select, input[type="number"] {
+    width: 100%;
+    padding: 13px 12px;
+    font-size: 16px; /* evita el zoom automático en iPhone */
+    border: 1.5px solid var(--borde);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--texto);
+  }
+  select:focus, input:focus {
+    outline: none;
+    border-color: var(--verde);
+    box-shadow: 0 0 0 3px rgba(47,93,58,.18);
+  }
+  .opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opcion { position: relative; }
+  .opcion input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; margin: 0; }
+  .opcion span {
+    display: block;
+    text-align: center;
+    padding: 13px 8px;
+    border: 1.5px solid var(--borde);
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: .95rem;
+    background: #fff;
+  }
+  .opcion small { display: block; font-weight: 400; color: var(--gris); font-size: .75rem; }
+  .opcion input:checked + span {
+    border-color: var(--verde);
+    background: var(--verde-claro);
+    color: var(--verde);
+  }
+  .opcion input:focus-visible + span { box-shadow: 0 0 0 3px rgba(47,93,58,.25); }
+  .ayuda { font-size: .8rem; color: var(--gris); margin: 6px 0 0; }
+  .error {
+    color: var(--error);
+    font-size: .85rem;
+    font-weight: 600;
+    margin: 6px 0 0;
+    min-height: 1.2em;
+  }
+  .fila {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--borde);
+    font-size: .95rem;
+  }
+  .fila span:last-child { font-weight: 600; white-space: nowrap; }
+  .fila.desc span:last-child { color: var(--verde); }
+  .total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding: 14px;
+    background: var(--verde);
+    color: #fff;
+    border-radius: 10px;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+  .total .monto { color: var(--ambar); font-size: 1.4rem; }
+  .aviso { font-size: .8rem; color: var(--gris); margin: 10px 0 0; }
+  button {
+    width: 100%;
+    padding: 16px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #1f2a22;
+    background: var(--ambar);
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  button:active { transform: scale(.98); }
+  button:disabled { background: #e4e4e4; color: #999; cursor: not-allowed; }
+  .estado { text-align: center; font-weight: 600; color: var(--verde); min-height: 1.4em; margin: 10px 0 0; }
+  .oculto { display: none; }
+  footer { text-align: center; font-size: .75rem; color: var(--gris); padding: 0 14px 24px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Cotizador de exportación</h1>
+  <p>Distribuidora Grau · Anchovetas en lata</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. Producto y cantidad</h2>
+
+    <label for="producto">Producto</label>
+    <select id="producto"></select>
+
+    <label for="cajas">Número de cajas</label>
+    <input type="number" id="cajas" inputmode="numeric" min="10" step="1" placeholder="Mínimo 10 cajas">
+    <p class="ayuda">Descuento de 5 % desde 50 cajas.</p>
+    <p class="error" id="errorCajas" role="alert"></p>
+  </section>
+
+  <section class="card">
+    <h2>2. Destino y modalidad</h2>
+
+    <label for="destino">Destino</label>
+    <select id="destino"></select>
+
+    <label>Modalidad</label>
+    <div class="opciones">
+      <label class="opcion">
+        <input type="radio" name="modalidad" value="FOB" checked>
+        <span>FOB<small>Sin flete</small></span>
+      </label>
+      <label class="opcion">
+        <input type="radio" name="modalidad" value="CFR">
+        <span>CFR<small>Con flete</small></span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <h2>3. Resumen de la cotización</h2>
+    <p class="ayuda" id="vacio">Completa los datos para ver el resumen.</p>
+    <div id="resumen" class="oculto">
+      <div class="fila"><span id="lblSubtotal">Subtotal</span><span id="valSubtotal"></span></div>
+      <div class="fila desc"><span id="lblDescuento">Descuento</span><span id="valDescuento"></span></div>
+      <div class="fila"><span id="lblFlete">Flete</span><span id="valFlete"></span></div>
+      <div class="fila"><span>Gastos de documentos</span><span id="valGastos"></span></div>
+      <div class="total"><span>TOTAL</span><span class="monto" id="valTotal"></span></div>
+      <p class="aviso" id="avisoTC"></p>
+    </div>
+  </section>
+
+  <button type="button" id="btnCopiar" disabled>Copiar cotización</button>
+  <p class="estado" id="estado" role="status"></p>
+</main>
+
+<footer>Precios ficticios de demostración. Cotización referencial.</footer>
+
+<script>
+  // ====== DATOS EDITABLES (ficticios) ======
+  const TIPO_CAMBIO = 3.75;       // S/ por USD (ficticio)
+  const CAJAS_MINIMAS = 10;
+  const CAJAS_PARA_DESCUENTO = 50;
+  const DESCUENTO = 0.05;         // 5 %
+  const GASTOS_DOCUMENTOS = 25;   // USD por destino
+
+  const PRODUCTOS = [
+    { id: "a24", nombre: "Anchovetas 200 g · Caja de 24 latas", latas: 24, precioLata: 5.00 },
+    { id: "a12", nombre: "Anchovetas 200 g · Caja de 12 latas", latas: 12, precioLata: 5.00 }
+  ];
+
+  const DESTINOS = [
+    { id: "CL", nombre: "Chile",  fletePorCaja: 6.50 },
+    { id: "MX", nombre: "México", fletePorCaja: 9.50 }
+  ];
+
+  // ====== ELEMENTOS ======
+  const $ = id => document.getElementById(id);
+  const selProducto = $("producto");
+  const selDestino = $("destino");
+  const inpCajas = $("cajas");
+  const errorCajas = $("errorCajas");
+  const btnCopiar = $("btnCopiar");
+  const estado = $("estado");
+
+  PRODUCTOS.forEach(p => selProducto.add(new Option(
+    `${p.nombre} (S/ ${p.precioLata.toFixed(2)} c/lata)`, p.id)));
+  DESTINOS.forEach(d => selDestino.add(new Option(d.nombre, d.id)));
+
+  // ====== UTILIDADES ======
+  const usd = n => "USD " + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const sol = n => "S/ " + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const redondear = n => Math.round((n + Number.EPSILON) * 100) / 100;
+
+  let cotizacion = null; // última cotización válida
+
+  function validarCajas() {
+    const texto = inpCajas.value.trim();
+    if (texto === "") return { error: "" , silencioso: true };
+    const n = Number(texto);
+    if (!Number.isFinite(n)) return { error: "Ingresa un número válido de cajas." };
+    if (!Number.isInteger(n)) return { error: "El número de cajas debe ser un entero (sin decimales)." };
+    if (n < CAJAS_MINIMAS) return { error: `El pedido mínimo es de ${CAJAS_MINIMAS} cajas.` };
+    return { valor: n };
+  }
+
+  // ====== CÁLCULO ======
+  function calcular() {
+    const resultado = validarCajas();
+    errorCajas.textContent = resultado.error && !resultado.silencioso ? resultado.error : "";
+
+    if (resultado.valor === undefined) {
+      cotizacion = null;
+      $("resumen").classList.add("oculto");
+      $("vacio").classList.remove("oculto");
+      $("vacio").textContent = resultado.silencioso
+        ? "Completa los datos para ver el resumen."
+        : "Corrige el número de cajas para ver el resumen.";
+      btnCopiar.disabled = true;
+      return;
+    }
+
+    const cajas = resultado.valor;
+    const producto = PRODUCTOS.find(p => p.id === selProducto.value);
+    const destino = DESTINOS.find(d => d.id === selDestino.value);
+    const modalidad = document.querySelector('input[name="modalidad"]:checked').value;
+
+    const subtotalPEN = cajas * producto.latas * producto.precioLata;
+    const subtotal = redondear(subtotalPEN / TIPO_CAMBIO);
+    const aplicaDescuento = cajas >= CAJAS_PARA_DESCUENTO;
+    const descuento = aplicaDescuento ? redondear(subtotal * DESCUENTO) : 0;
+    const flete = modalidad === "CFR" ? redondear(cajas * destino.fletePorCaja) : 0;
+    const gastos = GASTOS_DOCUMENTOS;
+    const total = redondear(subtotal - descuento + flete + gastos);
+
+    cotizacion = { cajas, producto, destino, modalidad, subtotalPEN, subtotal, aplicaDescuento, descuento, flete, gastos, total };
+    mostrar();
+  }
+
+  function mostrar() {
+    const c = cotizacion;
+    $("vacio").classList.add("oculto");
+    $("resumen").classList.remove("oculto");
+
+    $("lblSubtotal").textContent = `Subtotal (${c.cajas} cajas · ${sol(c.subtotalPEN)})`;
+    $("valSubtotal").textContent = usd(c.subtotal);
+
+    $("lblDescuento").textContent = c.aplicaDescuento ? "Descuento 5 %" : "Descuento (desde 50 cajas)";
+    $("valDescuento").textContent = c.aplicaDescuento ? "- " + usd(c.descuento) : usd(0);
+
+    $("lblFlete").textContent = c.modalidad === "CFR"
+      ? `Flete a ${c.destino.nombre} (${usd(c.destino.fletePorCaja)}/caja)`
+      : "Flete (no incluido en FOB)";
+    $("valFlete").textContent = usd(c.flete);
+
+    $("valGastos").textContent = usd(c.gastos);
+    $("valTotal").textContent = usd(c.total);
+    $("avisoTC").textContent = `Tipo de cambio referencial: S/ ${TIPO_CAMBIO.toFixed(2)} por USD.`;
+
+    btnCopiar.disabled = false;
+  }
+
+  // ====== TEXTO PARA WHATSAPP ======
+  function textoWhatsApp() {
+    const c = cotizacion;
+    const fecha = new Date().toLocaleDateString("es-PE");
+    const lineas = [
+      "*COTIZACIÓN DE EXPORTACIÓN*",
+      "Distribuidora Grau · " + fecha,
+      "",
+      `*Producto:* ${c.producto.nombre}`,
+      `*Cajas:* ${c.cajas}`,
+      `*Destino:* ${c.destino.nombre}`,
+      `*Modalidad:* ${c.modalidad === "CFR" ? "CFR (con flete)" : "FOB (sin flete)"}`,
+      "",
+      `Subtotal: ${usd(c.subtotal)}`
+    ];
+    if (c.aplicaDescuento) lineas.push(`Descuento 5 %: - ${usd(c.descuento)}`);
+    if (c.modalidad === "CFR") lineas.push(`Flete: ${usd(c.flete)}`);
+    lineas.push(`Gastos de documentos: ${usd(c.gastos)}`);
+    lineas.push("");
+    lineas.push(`*TOTAL: ${usd(c.total)}*`);
+    lineas.push("");
+    lineas.push(`Tipo de cambio ref.: S/ ${TIPO_CAMBIO.toFixed(2)} por USD. Cotización referencial.`);
+    return lineas.join("\n");
+  }
+
+  function mostrarEstado(mensaje, esError) {
+    estado.textContent = mensaje;
+    estado.style.color = esError ? "var(--error)" : "var(--verde)";
+    setTimeout(() => { estado.textContent = ""; }, 3500);
+  }
+
+  function copiarRespaldo(texto) {
+    const t = document.createElement("textarea");
+    t.value = texto;
+    t.style.position = "fixed";
+    t.style.opacity = "0";
+    document.body.appendChild(t);
+    t.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(t);
+    return ok;
+  }
+
+  async function copiar() {
+    if (!cotizacion) {
+      mostrarEstado("Primero completa una cotización válida.", true);
+      return;
+    }
+    const texto = textoWhatsApp();
+    let ok = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(texto);
+        ok = true;
+      }
+    } catch (e) { ok = false; }
+    if (!ok) ok = copiarRespaldo(texto);
+
+    if (ok) mostrarEstado("¡Cotización copiada! Pégala en WhatsApp.", false);
+    else mostrarEstado("No se pudo copiar. Mantén presionado y copia el resumen manualmente.", true);
+  }
+
+  // ====== EVENTOS ======
+  inpCajas.addEventListener("input", calcular);
+  selProducto.addEventListener("change", calcular);
+  selDestino.addEventListener("change", calcular);
+  document.querySelectorAll('input[name="modalidad"]').forEach(r => r.addEventListener("change", calcular));
+  btnCopiar.addEventListener("click", copiar);
+
+  calcular();
+</script>
+</body>
+</html>
